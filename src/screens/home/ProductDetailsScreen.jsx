@@ -8,18 +8,21 @@ import {
   StyleSheet,
   StatusBar,
 } from "react-native";
+import { useApp } from "../../context/AppContext";
 
 export default function ProductDetailsScreen({ route, navigation }) {
   const product = route?.params?.product || {
+    id: "default",
     name: "Naturel Red Apple",
     unit: "1kg, Price",
     price: "$4.99",
     image: "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=600",
   };
 
+  const { addToCart, toggleFavorite, isFavorite } = useApp();
   const [qty, setQty] = useState(1);
-  const [isFav, setIsFav] = useState(false);
   const [detailOpen, setDetailOpen] = useState(true);
+  const isFav = isFavorite(product.id);
 
   const unitNumericPrice = parseFloat(String(product.price).replace(/[^0-9.]/g, "")) || 4.99;
   const totalPrice = (unitNumericPrice * qty).toFixed(2);
@@ -50,7 +53,7 @@ export default function ProductDetailsScreen({ route, navigation }) {
               <Text style={styles.title}>{product.name}</Text>
               <Text style={styles.unit}>{product.unit}</Text>
             </View>
-            <TouchableOpacity onPress={() => setIsFav(!isFav)} style={styles.favBtn}>
+            <TouchableOpacity onPress={() => toggleFavorite(product)} style={styles.favBtn}>
               <Text style={[styles.heart, isFav && styles.heartActive]}>
                 {isFav ? "♥" : "♡"}
               </Text>
@@ -127,11 +130,10 @@ export default function ProductDetailsScreen({ route, navigation }) {
         <TouchableOpacity
           style={styles.ctaButton}
           activeOpacity={0.85}
-          onPress={() =>
-            navigation?.navigate?.("Card", {
-              product: { ...product, quantity: qty },
-            })
-          }
+          onPress={() => {
+            addToCart({ ...product, quantity: qty });
+            navigation?.navigate?.("Card");
+          }}
         >
           <Text style={styles.ctaText}>Add To Basket</Text>
         </TouchableOpacity>

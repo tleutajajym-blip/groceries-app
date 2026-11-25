@@ -9,51 +9,7 @@ import {
   StyleSheet,
   StatusBar,
 } from "react-native";
-
-const CATEGORIES = [
-  {
-    id: "1",
-    title: "Frash Fruits & Vegetable",
-    bg: "#E9F7EF",
-    border: "#82E0AA",
-    image: "https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=400",
-  },
-  {
-    id: "2",
-    title: "Cooking Oil & Ghee",
-    bg: "#FEF5E7",
-    border: "#F8C471",
-    image: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=400",
-  },
-  {
-    id: "3",
-    title: "Meat & Fish",
-    bg: "#FDEDEC",
-    border: "#F5B7B1",
-    image: "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=400",
-  },
-  {
-    id: "4",
-    title: "Bakery & Snacks",
-    bg: "#F5EEF8",
-    border: "#D7BDE2",
-    image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400",
-  },
-  {
-    id: "5",
-    title: "Dairy & Eggs",
-    bg: "#FEF9E7",
-    border: "#F9E79F",
-    image: "https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400",
-  },
-  {
-    id: "6",
-    title: "Beverages",
-    bg: "#E8F8F5",
-    border: "#A3E4D7",
-    image: "https://images.unsplash.com/photo-1544145945-f90425340c7e?w=400",
-  },
-];
+import { CATEGORIES } from "../../services/api";
 
 export default function ExploreScreen({ navigation }) {
   const [query, setQuery] = useState("");

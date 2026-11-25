@@ -1,63 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, FlatList, TouchableOpacity, SafeAreaView } from 'react-native';
+import React from 'react';
+import { StyleSheet, Text, View, FlatList, TouchableOpacity, SafeAreaView, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useApp } from '../../context/AppContext';
 
-const initialCartItems = [
-  { id: '1', name: 'Natural Red Apple', size: '1kg, Price', price: 4.99, quantity: 1 },
-  { id: '2', name: 'Organic Bananas', size: '1.5kg, Price', price: 3.00, quantity: 1 },
-  { id: '3', name: 'Ginger', size: '250gm, Price', price: 2.99, quantity: 1 },
-];
+export default function CardScreen({ navigation }) {
+  const { cart, removeFromCart, updateQty } = useApp();
 
-function toCartItem(product) {
-  const price = Number(String(product.price).replace(/[^0-9.]/g, ""));
-  return {
-    id: `${product.id || "product"}:${product.name}`,
-    name: product.name,
-    size: product.unit || product.size || "1 item",
-    price: Number.isFinite(price) ? price : 0,
-    quantity: product.quantity || 1,
-  };
-}
-
-function addProduct(items, product) {
-  const newItem = toCartItem(product);
-  const existing = items.find((item) => item.name === newItem.name);
-  return existing
-    ? items.map((item) =>
-        item.name === newItem.name
-          ? { ...item, quantity: item.quantity + newItem.quantity }
-          : item
-      )
-    : [...items, newItem];
-}
-
-export default function CardScreen({ navigation, route }) {
-  const product = route?.params?.product;
-  const [cartItems, setCartItems] = useState(initialCartItems);
-  const [lastProduct, setLastProduct] = useState(null);
-
-  if (product && product !== lastProduct) {
-    setLastProduct(product);
-    setCartItems((items) => addProduct(items, product));
-  }
-
-  useEffect(() => {
-    if (product) navigation.setParams({ product: undefined });
-  }, [navigation, product]);
-
-  const increaseQuantity = (id) => {
-    setCartItems(cartItems.map(item => item.id === id ? { ...item, quantity: item.quantity + 1 } : item));
-  };
-
-  const decreaseQuantity = (id) => {
-    setCartItems(cartItems.map(item => item.id === id && item.quantity > 1 ? { ...item, quantity: item.quantity - 1 } : item));
-  };
-
-  const removeItem = (id) => {
-    setCartItems(cartItems.filter(item => item.id !== id));
-  };
-
-  const totalPrice = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const totalPrice = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -65,42 +14,54 @@ export default function CardScreen({ navigation, route }) {
         <Text style={styles.headerTitle}>My Cart</Text>
       </View>
 
-      <FlatList
-        data={cartItems}
-        keyExtractor={item => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.cartItem}>
-            <View style={styles.imagePlaceholder}>
-              <Ionicons name="basket-outline" size={28} color="#53B175" />
-            </View>
-            <View style={styles.itemDetails}>
-              <View style={styles.itemHeader}>
-                <Text style={styles.itemName}>{item.name}</Text>
-                <TouchableOpacity onPress={() => removeItem(item.id)}>
-                  <Ionicons name="close" size={20} color="#B3B3B3" />
-                </TouchableOpacity>
-              </View>
-              <Text style={styles.itemSize}>{item.size}</Text>
-              <View style={styles.itemFooter}>
-                <View style={styles.quantityContainer}>
-                  <TouchableOpacity style={styles.qtyButton} onPress={() => decreaseQuantity(item.id)}>
-                    <Ionicons name="remove" size={16} color="#B3B3B3" />
-                  </TouchableOpacity>
-                  <Text style={styles.qtyText}>{item.quantity}</Text>
-                  <TouchableOpacity style={styles.qtyButton} onPress={() => increaseQuantity(item.id)}>
-                    <Ionicons name="add" size={16} color="#53B175" />
+      {cart.length === 0 ? (
+        <View style={styles.empty}>
+          <Ionicons name="cart-outline" size={64} color="#E2E2E2" />
+          <Text style={styles.emptyText}>Корзина пуста</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={cart}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <View style={styles.cartItem}>
+              {item.image ? (
+                <Image source={{ uri: item.image }} style={styles.itemImage} resizeMode="contain" />
+              ) : (
+                <View style={styles.imagePlaceholder}>
+                  <Ionicons name="basket-outline" size={28} color="#53B175" />
+                </View>
+              )}
+              <View style={styles.itemDetails}>
+                <View style={styles.itemHeader}>
+                  <Text style={styles.itemName} numberOfLines={2}>{item.name}</Text>
+                  <TouchableOpacity onPress={() => removeFromCart(item.id)}>
+                    <Ionicons name="close" size={20} color="#B3B3B3" />
                   </TouchableOpacity>
                 </View>
-                <Text style={styles.itemPrice}>${(item.price * item.quantity).toFixed(2)}</Text>
+                <Text style={styles.itemSize}>{item.size}</Text>
+                <View style={styles.itemFooter}>
+                  <View style={styles.quantityContainer}>
+                    <TouchableOpacity style={styles.qtyButton} onPress={() => updateQty(item.id, item.quantity - 1)}>
+                      <Ionicons name="remove" size={16} color="#B3B3B3" />
+                    </TouchableOpacity>
+                    <Text style={styles.qtyText}>{item.quantity}</Text>
+                    <TouchableOpacity style={styles.qtyButton} onPress={() => updateQty(item.id, item.quantity + 1)}>
+                      <Ionicons name="add" size={16} color="#53B175" />
+                    </TouchableOpacity>
+                  </View>
+                  <Text style={styles.itemPrice}>${(item.price * item.quantity).toFixed(2)}</Text>
+                </View>
               </View>
             </View>
-          </View>
-        )}
-      />
+          )}
+        />
+      )}
 
       <View style={styles.footer}>
         <TouchableOpacity
-          style={styles.checkoutButton}
+          style={[styles.checkoutButton, cart.length === 0 && styles.disabledButton]}
+          disabled={cart.length === 0}
           onPress={() => navigation.navigate('Checkout', { total: totalPrice })}
         >
           <Text style={styles.checkoutButtonText}>Go to Checkout</Text>
@@ -117,7 +78,10 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFFFFF', paddingHorizontal: 20 },
   header: { paddingVertical: 20, borderBottomWidth: 1, borderBottomColor: '#E2E2E2', alignItems: 'center' },
   headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#181725' },
+  empty: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
+  emptyText: { fontSize: 16, color: '#7C7C7C' },
   cartItem: { flexDirection: 'row', paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: '#E2E2E2', alignItems: 'center' },
+  itemImage: { width: 70, height: 70, borderRadius: 12, marginRight: 15, backgroundColor: '#F2F3F2' },
   imagePlaceholder: { width: 70, height: 70, backgroundColor: '#F2F3F2', borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginRight: 15 },
   itemDetails: { flex: 1 },
   itemHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
@@ -130,6 +94,7 @@ const styles = StyleSheet.create({
   itemPrice: { fontSize: 18, fontWeight: 'bold', color: '#181725' },
   footer: { paddingVertical: 20 },
   checkoutButton: { backgroundColor: '#53B175', height: 67, borderRadius: 19, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 },
+  disabledButton: { backgroundColor: '#B3B3B3' },
   checkoutButtonText: { color: '#FFFFFF', fontSize: 18, fontWeight: 'bold', flex: 1, textAlign: 'center', marginLeft: 40 },
   totalBadge: { backgroundColor: '#489E67', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 4 },
   totalBadgeText: { color: '#FFFFFF', fontSize: 12, fontWeight: 'bold' },

@@ -1,52 +1,25 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
-  View,
-  Text,
-  FlatList,
-  Image,
-  TouchableOpacity,
-  StyleSheet,
-  StatusBar,
+  View, Text, FlatList, Image, TouchableOpacity,
+  StyleSheet, StatusBar, ActivityIndicator,
 } from "react-native";
-
-const ITEMS = [
-  {
-    id: "1",
-    name: "Diet Coke",
-    unit: "355ml, Price",
-    price: "$1.99",
-    image: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=400",
-  },
-  {
-    id: "2",
-    name: "Sprite Can",
-    unit: "325ml, Price",
-    price: "$1.50",
-    image: "https://images.unsplash.com/photo-1625772299848-391b6a87d7b3?w=400",
-  },
-  {
-    id: "3",
-    name: "Apple & Grape Juice",
-    unit: "2L, Price",
-    price: "$15.99",
-    image: "https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=400",
-  },
-  {
-    id: "4",
-    name: "Orange Juice",
-    unit: "2L, Price",
-    price: "$15.99",
-    image: "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=400",
-  },
-];
+import { fetchByCategory, CATEGORIES } from "../../services/api";
+import { useApp } from "../../context/AppContext";
 
 export default function CategoriesScreen({ route, navigation }) {
-  const categoryTitle = route?.params?.category || "Beverages";
-  const [counts, setCounts] = useState({});
+  const { addToCart } = useApp();
+  const categoryTitle = route?.params?.category || "Groceries";
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const addToCart = (id) => {
-    setCounts((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
-  };
+  useEffect(() => {
+    const cat = CATEGORIES.find((c) => c.title === categoryTitle);
+    const apiKey = cat?.apiKey || 'groceries';
+    fetchByCategory(apiKey, 20)
+      .then(setProducts)
+      .catch((e) => console.warn('Category error', e))
+      .finally(() => setLoading(false));
+  }, [categoryTitle]);
 
   return (
     <View style={styles.container}>
@@ -57,49 +30,41 @@ export default function CategoriesScreen({ route, navigation }) {
           <Text style={styles.iconText}>‹</Text>
         </TouchableOpacity>
         <Text style={styles.title}>{categoryTitle}</Text>
-        <TouchableOpacity
-          onPress={() => navigation?.navigate?.("Search")}
-          style={styles.iconBtn}
-        >
+        <TouchableOpacity onPress={() => navigation?.navigate?.("Search")} style={styles.iconBtn}>
           <Text style={styles.filterIcon}>⚙</Text>
         </TouchableOpacity>
       </View>
 
-      <FlatList
-        data={ITEMS}
-        keyExtractor={(item) => item.id}
-        numColumns={2}
-        columnWrapperStyle={styles.row}
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.card}
-            activeOpacity={0.85}
-            onPress={() => navigation?.navigate?.("ProductDetails", { product: item })}
-          >
-            <Image source={{ uri: item.image }} style={styles.image} resizeMode="contain" />
-            <Text style={styles.name} numberOfLines={2}>
-              {item.name}
-            </Text>
-            <Text style={styles.unit}>{item.unit}</Text>
-            <View style={styles.bottom}>
-              <Text style={styles.price}>{item.price}</Text>
-              <TouchableOpacity
-                style={styles.addBtn}
-                onPress={() => {
-                  addToCart(item.id);
-                  navigation?.navigate?.("Card", {
-                    product: { ...item, quantity: 1 },
-                  });
-                }}
-              >
-                <Text style={styles.addText}>{counts[item.id] ? counts[item.id] : "+"}</Text>
-              </TouchableOpacity>
-            </View>
-          </TouchableOpacity>
-        )}
-      />
+      {loading ? (
+        <ActivityIndicator size="large" color="#53B175" style={{ marginTop: 40 }} />
+      ) : (
+        <FlatList
+          data={products}
+          keyExtractor={(item) => item.id}
+          numColumns={2}
+          columnWrapperStyle={styles.row}
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={<Text style={styles.emptyText}>Тауар табылмады</Text>}
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              style={styles.card}
+              activeOpacity={0.85}
+              onPress={() => navigation?.navigate?.("ProductDetails", { product: item })}
+            >
+              <Image source={{ uri: item.image }} style={styles.image} resizeMode="contain" />
+              <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
+              <Text style={styles.unit}>{item.unit}</Text>
+              <View style={styles.bottom}>
+                <Text style={styles.price}>{item.price}</Text>
+                <TouchableOpacity style={styles.addBtn} onPress={() => addToCart(item)}>
+                  <Text style={styles.addText}>+</Text>
+                </TouchableOpacity>
+              </View>
+            </TouchableOpacity>
+          )}
+        />
+      )}
     </View>
   );
 }
@@ -107,11 +72,8 @@ export default function CategoriesScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF", paddingTop: 14 },
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 18,
-    marginBottom: 16,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 18, marginBottom: 16,
   },
   iconBtn: { width: 36, height: 36, justifyContent: "center", alignItems: "center" },
   iconText: { fontSize: 28, color: "#181725", fontWeight: "500" },
@@ -120,13 +82,8 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 18, paddingBottom: 30 },
   row: { justifyContent: "space-between", marginBottom: 14 },
   card: {
-    width: "48%",
-    borderWidth: 1,
-    borderColor: "#E2E2E2",
-    borderRadius: 18,
-    padding: 14,
-    backgroundColor: "#FFFFFF",
-    justifyContent: "space-between",
+    width: "48%", borderWidth: 1, borderColor: "#E2E2E2",
+    borderRadius: 18, padding: 14, backgroundColor: "#FFFFFF",
   },
   image: { width: "100%", height: 85, marginBottom: 10 },
   name: { fontSize: 15, fontWeight: "700", color: "#181725" },
@@ -134,12 +91,9 @@ const styles = StyleSheet.create({
   bottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   price: { fontSize: 16, fontWeight: "700", color: "#181725" },
   addBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    backgroundColor: "#53B175",
-    justifyContent: "center",
-    alignItems: "center",
+    width: 40, height: 40, borderRadius: 14, backgroundColor: "#53B175",
+    justifyContent: "center", alignItems: "center",
   },
   addText: { color: "#FFFFFF", fontSize: 20, fontWeight: "600" },
+  emptyText: { textAlign: "center", color: "#7C7C7C", fontSize: 15, marginTop: 40 },
 });

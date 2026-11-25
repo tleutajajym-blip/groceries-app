@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { AppProvider } from "./context/AppContext";
 import { Ionicons } from "@expo/vector-icons";
 
 import SplashScreen from "./screens/auth/SplashScreen";
@@ -120,6 +121,7 @@ function VerificationRoute({ navigation, route }) {
 
 export default function App() {
   return (
+    <AppProvider>
     <NavigationContainer>
       <Stack.Navigator initialRouteName="Splash" screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Splash" component={SplashRoute} />
@@ -144,6 +146,7 @@ export default function App() {
         <Stack.Screen name="Notification" component={NotificationScreen} />
       </Stack.Navigator>
     </NavigationContainer>
+    </AppProvider>
   );
 }
 
